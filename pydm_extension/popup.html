@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyDM</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: 340px;
+    font-family: "Consolas", "Cascadia Code", monospace;
+    background: #1e1e2e;
+    color: #cdd6f4;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #27273a;
+    border-bottom: 1px solid #313145;
+  }
+  header h1 { font-size: 18px; color: #89b4fa; letter-spacing: 1px; }
+  #status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #6c7086; margin-left: auto; flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  #status-dot.online { background: #a6e3a1; }
+  #status-label { font-size: 10px; color: #6c7086; }
+  #status-label.online { color: #a6e3a1; }
+
+  /* Intercept toggle row */
+  .intercept-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
+    background: #27273a;
+    border-bottom: 1px solid #313145;
+  }
+  .intercept-row span {
+    font-size: 11px;
+    color: #bac2de;
+  }
+  .intercept-row small {
+    font-size: 9px;
+    color: #6c7086;
+    display: block;
+  }
+
+  /* Toggle switch */
+  .toggle { position: relative; width: 38px; height: 20px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0;
+    background: #313145;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .slider:before {
+    content: "";
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: #6c7086;
+    border-radius: 50%;
+    transition: transform 0.2s, background 0.2s;
+  }
+  input:checked + .slider { background: #1e3a2f; }
+  input:checked + .slider:before { transform: translateX(18px); background: #a6e3a1; }
+
+  .section { padding: 12px 14px; border-bottom: 1px solid #27273a; }
+
+  label { font-size: 10px; color: #6c7086; display: block; margin-bottom: 4px; }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 7px 10px;
+    background: #313145;
+    border: 1px solid #3d3d5c;
+    border-radius: 4px;
+    color: #cdd6f4;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: #89b4fa; }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+
+  button {
+    flex: 1;
+    padding: 7px 0;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    transition: opacity 0.15s;
+  }
+  button:hover { opacity: 0.85; }
+  button:active { opacity: 0.7; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #btn-send    { background: #89b4fa; color: #1e1e2e; }
+  #btn-page    { background: #cba6f7; color: #1e1e2e; }
+  #btn-current { background: #313145; color: #cdd6f4; font-size: 11px; flex: 0 0 auto; padding: 7px 10px; }
+
+  #toast {
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 3px;
+    margin-top: 8px;
+    display: none;
+  }
+  #toast.ok  { background: #1e3a2f; color: #a6e3a1; display: block; }
+  #toast.err { background: #3a1e28; color: #f38ba8; display: block; }
+
+  #queue-section { padding: 10px 14px 14px; }
+  #queue-section h2 { font-size: 10px; color: #6c7086; margin-bottom: 8px; letter-spacing: 0.5px; }
+
+  #queue-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+
+  .task-item {
+    background: #27273a;
+    border-radius: 4px;
+    padding: 7px 10px;
+  }
+  .task-name  { font-size: 11px; color: #cdd6f4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-meta  { font-size: 10px; color: #6c7086; margin-top: 2px; display: flex; gap: 8px; }
+  .task-bar   { height: 3px; background: #313145; border-radius: 2px; margin-top: 5px; }
+  .task-fill  { height: 100%; border-radius: 2px; transition: width 0.4s; }
+
+  .state-RUNNING   .task-fill { background: #a6e3a1; }
+  .state-QUEUED    .task-fill { background: #f9e2af; }
+  .state-PAUSED    .task-fill { background: #89b4fa; }
+  .state-DONE      .task-fill { background: #94e2d5; }
+  .state-FAILED    .task-fill { background: #f38ba8; }
+  .state-CANCELLED .task-fill { background: #6c7086; }
+
+  .state-RUNNING .task-meta .state-tag { color: #a6e3a1; }
+  .state-QUEUED  .task-meta .state-tag { color: #f9e2af; }
+  .state-PAUSED  .task-meta .state-tag { color: #89b4fa; }
+  .state-DONE    .task-meta .state-tag { color: #94e2d5; }
+  .state-FAILED  .task-meta .state-tag { color: #f38ba8; }
+
+  #empty-msg { font-size: 11px; color: #6c7086; text-align: center; padding: 12px 0; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #3d3d5c; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PyDM</h1>
+  <span id="status-label">checking…</span>
+  <span id="status-dot"></span>
+</header>
+
+<!-- Intercept toggle -->
+<div class="intercept-row">
+  <div>
+    <span>Intercept all downloads</span>
+    <small>Like IDM — redirects browser downloads to PyDM</small>
+  </div>
+  <label class="toggle">
+    <input type="checkbox" id="intercept-toggle" checked>
+    <span class="slider"></span>
+  </label>
+</div>
+
+<!-- URL input -->
+<div class="section">
+  <label>DOWNLOAD URL</label>
+  <input id="url-input" type="text" placeholder="https://… or youtube.com/watch?v=…">
+  <div class="btn-row">
+    <button id="btn-send">⬇ Download</button>
+    <button id="btn-current" title="Fills input with current tab URL">📋 Tab URL</button>
+    <button id="btn-page" title="Instantly sends current tab URL to PyDM">⬇ Send Tab</button>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<!-- Active queue -->
+<div id="queue-section">
+  <h2>ACTIVE DOWNLOADS</h2>
+  <div id="queue-list"><div id="empty-msg">No active downloads</div></div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

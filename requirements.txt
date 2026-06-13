@@ -1,0 +1,11 @@
+# Core download engine
+requests>=2.31.0
+
+# Local REST API server (Chrome extension bridge)
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# YouTube / media site support (optional but recommended)
+yt-dlp>=2024.1.0
+
+# tkinter is bundled with standard Python — no pip install needed

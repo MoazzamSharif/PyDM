@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+env/
+.venv/
+
+# Downloads directory (created at runtime)
+Downloads/
+
+# Temp download files
+*.pydm_tmp
+
+# PyDM session state
+pydm_session.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Node (for website)
+node_modules/
+.next/
